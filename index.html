@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luca Lato — Computer Engineering</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="logo">luca.lato<span>/</span></div>
+      <div class="top-actions">
+        <a href="https://github.com/LucaLato" target="_blank" rel="noopener" class="nav-link">GitHub ↗</a>
+        <button id="lang-toggle" class="lang-btn" aria-label="Switch language">IT</button>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="badge" data-i18n="badge">B.Sc. Computer Engineering • 3rd Year @ UniSalento (Lecce)</div>
+      <h1>Luca Lato</h1>
+      <p class="subtitle" data-i18n="hero_desc">
+        Computer Engineering undergraduate focused on software engineering, low-level systems optimization, quantitative modeling, and cryptography.
+      </p>
+      <div class="hero-links">
+        <a href="#timeline" class="btn-primary" data-i18n="cta_path">Academic & Tech Path</a>
+        <a href="./music/" class="btn-secondary" data-i18n="cta_music">Open Music PWA ↗</a>
+      </div>
+    </section>
+
+    <!-- Timeline -->
+    <section id="timeline" class="section">
+      <h2 class="section-title" data-i18n="sec_timeline">Timeline</h2>
+
+      <div class="timeline">
+        <!-- 3rd Year -->
+        <div class="tl-item active">
+          <div class="tl-dot"></div>
+          <div class="tl-date">2026/27 — <span data-i18n="to_be_continued">To be continued</span></div>
+          <h3 data-i18n="y3_title">B.Sc. Computer Engineering — Year 3 (UniSalento)</h3>
+          <p data-i18n="y3_desc">
+            Object-oriented design, distributed systems, and embedded hardware prototyping.
+          </p>
+          <ul class="tl-list" data-i18n-list="y3_list">
+            <li><strong>Software Engineering:</strong> Java, Swing/Graphics2D, UML, Design Patterns, Erlang & RabbitMQ.</li>
+            <li><strong>Electronics for IoT:</strong> ATmega328P, Arduino Uno R3 firmware, sensors & circuit prototyping.</li>
+            <li><strong>Telecommunications & Control:</strong> Signal transmission fundamentals and automatic control systems.</li>
+          </ul>
+          <div class="tags">
+            <span>Java</span><span>UML</span><span>Erlang</span><span>RabbitMQ</span><span>Arduino</span><span>IoT</span>
+          </div>
+        </div>
+
+        <!-- 2nd Year -->
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-date">2025/26</div>
+          <h3 data-i18n="y2_title">B.Sc. Computer Engineering — Year 2 (UniSalento)</h3>
+          <p data-i18n="y2_desc">
+            Systems programming, mathematical optimization, data pipelines, and relational databases.
+          </p>
+          <ul class="tl-list" data-i18n-list="y2_list">
+            <li><strong>Operating Systems:</strong> Linux environment, processes, concurrency, and Bash scripting.</li>
+            <li><strong>Operations Research & Data Analysis:</strong> Linear/integer optimization models in Python with DOcplex/CPLEX and statistical analysis.</li>
+            <li><strong>Databases:</strong> Relational design, normalization (Elmasri & Navathe) and SQL querying.</li>
+            <li><strong>Theoretical Foundations:</strong> Mathematical Analysis II, Circuit Theory, and Signal Theory.</li>
+          </ul>
+          <div class="tags">
+            <span>Linux</span><span>Bash</span><span>Python</span><span>DOcplex</span><span>SQL</span><span>Signals</span>
+          </div>
+        </div>
+
+        <!-- 1st Year -->
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-date">2024/25</div>
+          <h3 data-i18n="y1_title">B.Sc. Computer Engineering — Year 1 (UniSalento)</h3>
+          <p data-i18n="y1_desc">
+            Core engineering mathematics, physics, and imperative programming.
+          </p>
+          <ul class="tl-list" data-i18n-list="y1_list">
+            <li><strong>Fundamentals of Computer Science:</strong> Procedural programming, memory management, and algorithms in C.</li>
+            <li><strong>Core Sciences:</strong> Mathematical Analysis I, Linear Algebra & Geometry, General Physics, and English.</li>
+          </ul>
+          <div class="tags">
+            <span>C</span><span>Calculus I</span><span>Linear Algebra</span><span>Physics</span>
+          </div>
+        </div>
+
+        <!-- High School -->
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-date">2019/20 — 2023/24</div>
+          <h3 data-i18n="hs_title">Scientific High School — Applied Sciences</h3>
+          <p data-i18n="hs_desc">
+            Early focus on mathematics, physics, C++ programming, and low-level PC hardware/OS tuning.
+          </p>
+          <ul class="tl-list" data-i18n-list="hs_list">
+            <li><strong>Programming:</strong> C++ fundamentals developed both in coursework and personal projects.</li>
+            <li><strong>Windows Internals & Latency Tuning:</strong> Deep dive into OS processes, service debloating, and custom Bash/Regedit scripts to strip background overhead for competitive gaming.</li>
+            <li><strong>Hardware & Overclocking:</strong> Custom PC builds, CPU/RAM overclocking, and thermal/stability stress testing.</li>
+          </ul>
+          <div class="tags">
+            <span>C++</span><span>Windows Regedit</span><span>Bash</span><span>PC Hardware</span><span>Overclocking</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section class="section">
+      <h2 class="section-title" data-i18n="sec_projects">Selected Projects</h2>
+      <div class="grid">
+        <a href="./music/" class="card">
+          <div class="card-top">
+            <h3>Music Web App (PWA)</h3>
+            <span class="arrow">↗</span>
+          </div>
+          <p data-i18n="proj_music">
+            Zero-backend mobile web player built with vanilla JS, YouTube IFrame/Data APIs, Media Session lock-screen controls, and URL-encoded playlist sharing.
+          </p>
+          <div class="tags"><span>HTML/CSS/JS</span><span>YouTube API</span><span>PWA</span></div>
+        </a>
+
+        <a href="https://github.com/LucaLato" target="_blank" rel="noopener" class="card">
+          <div class="card-top">
+            <h3 data-i18n="proj_opt_title">OS Latency & Debloat Scripts</h3>
+            <span class="arrow">↗</span>
+          </div>
+          <p data-i18n="proj_opt">
+            Registry tweaks and shell automation scripts designed to minimize Windows background processes, DPC latency, and system footprint.
+          </p>
+          <div class="tags"><span>Bash</span><span>Windows Registry</span><span>System Tuning</span></div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Off-Code Interests -->
+    <section class="section">
+      <h2 class="section-title" data-i18n="sec_interests">Beyond Code</h2>
+      <div class="grid three-col">
+        <div class="card static">
+          <h3 data-i18n="int_fin_title">Markets & Cryptography</h3>
+          <p data-i18n="int_fin">
+            Long-term equity & crypto investing, paired with strong interest in cryptographic primitives, consensus protocols, and post-quantum architectures.
+          </p>
+        </div>
+        <div class="card static">
+          <h3 data-i18n="int_sport_title">Sport & Endurance</h3>
+          <p data-i18n="int_sport">
+            Consistent strength training, road running progression, and five-a-side football.
+          </p>
+        </div>
+        <div class="card static">
+          <h3 data-i18n="int_game_title">Competitive Gaming</h3>
+          <p data-i18n="int_game">
+            Tactical FPS mechanics, aim training, and hardware/network latency optimization.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>© 2026 Luca Lato • Lecce, Italy</span>
+      <a href="https://github.com/LucaLato" target="_blank" rel="noopener">github.com/LucaLato</a>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
