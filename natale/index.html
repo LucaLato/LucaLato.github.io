@@ -3,109 +3,182 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071322">
-  <meta name="description" content="Una piccola sorpresa di Natale, con una dedica speciale.">
-  <title>Buon Natale da Luca</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#071326">
+  <meta name="description" content="Una sorpresa di Natale da aprire, grattare e condividere.">
+  <link rel="icon" type="image/svg+xml" href="assets/snowflake.svg">
+  <title>Una sorpresa di Natale</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <audio id="christmasMusic" src="assets/jingle-bells.wav" autoplay loop preload="auto" playsinline></audio>
-  <canvas id="sky" aria-label="Cielo stellato, neve e albero di Natale luminoso"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cinematic-light" aria-hidden="true"></div>
-  <div class="cinematic-frame" aria-hidden="true"><span>CHRISTMAS 2026</span><i></i><span>UNA STORIA DI LUCE</span></div>
-  <img class="holiday-ornaments" src="assets/holiday-garland.svg" alt="" aria-hidden="true">
+  <div class="ambient-glow glow-one" aria-hidden="true"></div>
+  <div class="ambient-glow glow-two" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
-  <div class="topbar"><span>Una notte speciale · Natale 2026</span></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Torna all'inizio" id="brandHome"><span class="brand-mark">✦</span><span>NATALE <small>• una piccola magia</small></span></a>
+    <div class="top-actions">
+      <button class="icon-button" id="musicToggle" type="button" aria-label="Attiva musica" title="Musica"><span id="musicIcon">♫</span></button>
+      <button class="text-button" id="makeTop" type="button">Crea una dedica <span>↗</span></button>
+    </div>
+  </header>
 
   <main>
-    <section class="screen is-active" id="intro" aria-labelledby="introTitle">
-      <div class="screen-inner">
-        <span class="eyebrow">Un piccolo pensiero</span>
-        <h1 class="intro-title" id="introTitle">La magia del Natale<br>è nelle <em>piccole cose.</em></h1>
-        <p class="intro-copy">Ho preparato una sorpresa per te.<br>Prenditi un momento, fuori fa freddo… qui c'è un po' di luce.</p>
-        <div class="gift-wrap" aria-hidden="true">
-          <span class="gift-spark one">✦</span><span class="gift-spark two">✧</span><span class="gift-spark three">✦</span>
-          <div class="gift-lid"></div><div class="bow"></div><div class="gift-box"></div>
+    <!-- SCENA 1: BABBO NATALE LASCIA IL REGALO -->
+    <section class="scene scene-intro is-active" id="introScene" aria-labelledby="introTitle">
+      <div class="skyline" aria-hidden="true">
+        <div class="moon"></div>
+        <div class="aurora aurora-a"></div><div class="aurora aurora-b"></div>
+        <div class="distant-mountains"></div>
+        <div class="village village-back">
+          <i class="house h1"></i><i class="house h2"></i><i class="house h3"></i><i class="house h4"></i>
         </div>
-        <button class="primary-btn" id="openGift" type="button" aria-label="Apri la sorpresa natalizia e avvia Jingle Bells">
-          Apri il tuo regalo
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <p class="microcopy">Jingle Bells ti accompagnerà in questa piccola sorpresa</p>
+        <div class="village village-front">
+          <i class="house h5"></i><i class="house h6"></i><i class="house h7"></i>
+        </div>
+        <div class="pine-line"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <svg class="santa-flight" viewBox="0 0 640 190" role="img" aria-label="La slitta di Babbo Natale attraversa il cielo">
+        <g class="reindeer" fill="none" stroke="#d6b98a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(55 38)"><path d="M5 43 Q28 20 57 39 L72 53 M58 39 L75 24 L84 8 M75 24 L96 22 M70 28 L63 7 M19 45 L14 77 M50 43 L59 77 M4 42 L-7 58"/><path d="M72 53 Q81 60 92 55"/></g>
+          <g transform="translate(158 35)"><path d="M5 43 Q28 20 57 39 L72 53 M58 39 L75 24 L84 8 M75 24 L96 22 M70 28 L63 7 M19 45 L14 77 M50 43 L59 77 M4 42 L-7 58"/><path d="M72 53 Q81 60 92 55"/></g>
+        </g>
+        <path d="M260 94 Q315 85 357 95" fill="none" stroke="#e9c98d" stroke-width="3" stroke-dasharray="5 8"/>
+        <g class="sleigh" transform="translate(365 36)">
+          <path d="M0 75 Q50 92 125 70 Q112 105 53 107 Q15 106 0 75Z" fill="#a92b38" stroke="#f1c778" stroke-width="4"/>
+          <path d="M12 73 L115 73 L105 42 L25 42Z" fill="#d3454c" stroke="#f1c778" stroke-width="3"/>
+          <path d="M20 40 Q35 5 78 22 Q108 32 112 46" fill="#f2c276" stroke="#f8e6bf" stroke-width="3"/>
+          <circle cx="68" cy="7" r="17" fill="#f0c4a0"/><path d="M49 4 Q51 -25 82 -18 Q96 -7 85 5 Q65 -2 49 4Z" fill="#b52c3b"/><path d="M48 -5 Q66 -27 89 -14" fill="none" stroke="#fff0d9" stroke-width="8" stroke-linecap="round"/>
+          <path d="M59 20 Q73 12 86 23 L96 53 L52 53Z" fill="#b52c3b"/>
+          <circle cx="102" cy="22" r="8" fill="#f7d58c"/>
+          <path d="M-15 110 Q44 133 131 111" fill="none" stroke="#f4d18c" stroke-width="5" stroke-linecap="round"/>
+        </g>
+      </svg>
+
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> UNA NOTTE SPECIALE <span class="eyebrow-line"></span></p>
+        <h1 id="introTitle">Stanotte la magia<br><em>ha lasciato qualcosa per te.</em></h1>
+        <p class="intro-subtitle">Dal Polo Nord è arrivata una piccola sorpresa.<br>È proprio lì, sotto la neve...</p>
+      </div>
+
+      <div class="gift-stage" id="giftStage">
+        <div class="gift-shadow"></div>
+        <div class="gift-box" id="giftBox" aria-label="Regalo di Natale da aprire">
+          <div class="gift-body"><span class="gift-ribbon-vertical"></span><span class="gift-ribbon-horizontal"></span><span class="gift-spark spark-a">✦</span><span class="gift-spark spark-b">✧</span></div>
+          <div class="gift-lid" id="giftLid"><span class="lid-ribbon"></span><span class="lid-bow bow-left"></span><span class="lid-bow bow-right"></span><span class="lid-knot"></span></div>
+          <button class="bow-handle" id="bowHandle" type="button" aria-label="Trascina il fiocco verso destra per scartare il regalo"><span>✦</span></button>
+        </div>
+        <div class="gift-instruction" id="giftInstruction"><span class="drag-arrow">⟷</span> Trascina il fiocco per scartare</div>
+        <button class="primary-button open-gift-button" id="openGift" type="button">Apri il regalo <span>✧</span></button>
+      </div>
+      <p class="scene-footnote">Un piccolo consiglio: attiva l'audio per entrare nell'atmosfera.</p>
+    </section>
+
+    <!-- SCENA 2: LETTERA + GRATTA E VINCI -->
+    <section class="scene scene-letter" id="letterScene" aria-labelledby="letterTitle" aria-hidden="true">
+      <div class="letter-backdrop" aria-hidden="true"><div class="gold-dust"></div></div>
+      <div class="letter-wrap">
+        <div class="letter-card">
+          <div class="letter-topline"><span>✦</span> POSTA SPECIALE DAL POLO NORD <span>✦</span></div>
+          <div class="letter-seal">❄</div>
+          <p class="letter-kicker">UNA LETTERA PER</p>
+          <h2 id="letterTitle">Una persona speciale</h2>
+          <div class="letter-rule"><span>✧</span></div>
+          <p class="letter-intro">C'è un messaggio che aspetta solo di essere scoperto.<br>La magia è nelle tue mani: gratta il biglietto qui sotto.</p>
+
+          <div class="scratch-wrap" id="scratchWrap">
+            <div class="scratch-under" id="scratchUnder">
+              <div class="scratch-stars">✦　✧　✦</div>
+              <p class="scratch-small">IL TUO AUGURIO SPECIALE</p>
+              <p class="scratch-message" id="scratchMessage">Che il tuo Natale sia pieno di luce, amore e momenti indimenticabili.</p>
+              <p class="scratch-from" id="scratchFrom">Con affetto, Luca</p>
+              <img class="scratch-photo hidden" id="scratchPhoto" alt="Fotografia allegata alla dedica">
+            </div>
+            <canvas id="scratchCanvas" aria-label="Gratta qui per rivelare il messaggio"></canvas>
+            <div class="scratch-hint" id="scratchHint"><span>✧</span><b>GRATTA QUI</b><small>Muovi il dito o il mouse sul biglietto</small></div>
+          </div>
+          <div class="scratch-progress"><span id="scratchProgress">La sorpresa è ancora nascosta...</span><span class="progress-stars">✦ ✧ ✦</span></div>
+          <button class="quiet-button" id="skipScratch" type="button">Preferisco leggere subito <span>→</span></button>
+          <button class="primary-button continue-button hidden" id="toFinal" type="button">Continua la magia <span>✧</span></button>
+        </div>
       </div>
     </section>
 
-    <section class="screen" id="letter" aria-labelledby="letterTitle" aria-hidden="true">
-      <div class="letter-card">
-        <div class="letter-seal" aria-hidden="true">✦</div>
-        <span class="eyebrow">Una dedica per te</span>
-        <h2 class="letter-title" id="letterTitle">Buon Natale</h2>
-        <p class="letter-text" id="letterText">Che sia pieno di luce, calore e belle persone. Che tu possa trovare serenità nelle cose semplici, sorrisi inaspettati e tanti motivi per guardare al futuro con entusiasmo.<br><br>E che il 2027 ti sorprenda, nel modo più bello.</p>
-        <figure class="shared-photo hidden" id="sharedPhotoWrap">
-          <img id="sharedPhoto" alt="Foto allegata alla dedica natalizia" loading="lazy">
-          <figcaption>Un ricordo da custodire</figcaption>
-        </figure>
-        <div class="letter-signature">Con affetto, Luca</div>
-        <button class="primary-btn" id="enterScene" type="button">Accendi la magia <span aria-hidden="true">✧</span></button>
-      </div>
-    </section>
-
-    <section class="screen" id="scene" aria-labelledby="sceneTitle" aria-hidden="true">
-      <div class="scene-content">
-        <span class="eyebrow">Che la magia abbia inizio</span>
-        <h2 class="scene-title" id="sceneTitle">Buon Natale<em id="nameAccent"></em></h2>
-        <p class="scene-copy">Che queste feste portino luce nei giorni più freddi, calore alle persone che ami e nuovi sogni da inseguire. <strong>Il meglio deve ancora arrivare.</strong></p>
-        <div class="scene-actions">
-          <button class="primary-btn" id="fireworkButton" type="button"><span aria-hidden="true">✦</span> Accendi il cielo</button>
-          <button class="secondary-btn" id="musicButton" type="button" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.6 2-3.5 2S2 19.1 2 18s1.6-2 3.5-2S9 16.9 9 18Zm12-2c0 1.1-1.6 2-3.5 2S14 17.1 14 16s1.6-2 3.5-2 3.5.9 3.5 2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Jingle Bells · attiva</span>
-          </button>
-          <button class="secondary-btn" id="shareButton" type="button">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Crea una dedica
-          </button>
+    <!-- SCENA 3: PAESAGGIO FINALE + GIOCHI -->
+    <section class="scene scene-finale" id="finalScene" aria-labelledby="finalTitle" aria-hidden="true">
+      <div class="final-landscape" aria-hidden="true">
+        <div class="final-aurora"></div>
+        <div class="final-moon"></div>
+        <div class="final-hills"></div>
+        <div class="final-village"><i></i><i></i><i></i><i></i></div>
+        <div class="christmas-tree">
+          <div class="tree-star">✦</div><div class="tree-layer layer-one"></div><div class="tree-layer layer-two"></div><div class="tree-layer layer-three"></div>
+          <div class="tree-trunk"></div>
+          <i class="tree-light l1"></i><i class="tree-light l2"></i><i class="tree-light l3"></i><i class="tree-light l4"></i><i class="tree-light l5"></i><i class="tree-light l6"></i><i class="tree-light l7"></i><i class="tree-light l8"></i><i class="tree-light l9"></i>
         </div>
       </div>
+      <div class="final-content">
+        <p class="eyebrow"><span class="eyebrow-line"></span> CHE LA MAGIA CONTINUI <span class="eyebrow-line"></span></p>
+        <h2 id="finalTitle">Buon Natale!</h2>
+        <p class="final-message" id="finalMessage">Che la luce di queste feste illumini ogni tuo desiderio.</p>
+        <p class="final-signature" id="finalSignature">Con affetto, Luca</p>
+        <div class="final-photo-frame hidden" id="finalPhotoFrame"><img id="finalPhoto" alt="Fotografia della dedica"></div>
+        <div class="final-actions">
+          <button class="primary-button" id="createAnother" type="button">Crea la tua dedica <span>✧</span></button>
+          <button class="secondary-button" id="shareCurrent" type="button">Condividi questa sorpresa <span>↗</span></button>
+        </div>
+        <div class="magic-tools">
+          <button class="magic-tool" id="fireworksButton" type="button"><span>✺</span><b>Fuochi d'artificio</b><small>Accendi il cielo</small></button>
+          <button class="magic-tool" id="wishButton" type="button"><span>☆</span><b>Esprimi un desiderio</b><small>Affida un desiderio a una stella</small></button>
+          <button class="magic-tool" id="snowButton" type="button"><span>❄</span><b>La neve</b><small id="snowStatus">Lascia cadere i fiocchi</small></button>
+        </div>
+        <button class="restart-button" id="restartButton" type="button">↺ Riguarda la sorpresa</button>
+      <a class="privacy-link" href="privacy.html">Privacy e funzionamento delle dediche</a>
+      </div>
+      <div class="wish-toast" id="wishToast" role="status" aria-live="polite"></div>
     </section>
   </main>
 
-  <dialog class="invite-dialog" id="inviteDialog" aria-labelledby="inviteTitle">
-    <form class="invite-card" method="dialog" onsubmit="return false">
-      <button class="dialog-close" id="closeInvite" type="button" aria-label="Chiudi">×</button>
-      <span class="eyebrow">Un pensiero da condividere</span>
-      <h2 id="inviteTitle">Crea la tua dedica</h2>
-      <p class="invite-intro">Personalizza il biglietto: scegli a chi dedicarlo, scrivi un messaggio e aggiungi una foto speciale.</p>
-      <label class="field-label" for="inviteName">A chi vuoi fare gli auguri?</label>
-      <input class="invite-input" id="inviteName" maxlength="24" placeholder="Es. Maria" autocomplete="name">
-      <label class="field-label" for="inviteMessage">Il tuo messaggio</label>
-      <textarea class="invite-input invite-message" id="inviteMessage" maxlength="360" rows="4" placeholder="Ti auguro un Natale pieno di...">Che sia un Natale pieno di luce, serenità e momenti da ricordare. Ti auguro il meglio, oggi e per tutto l'anno che verrà!</textarea>
-      <label class="field-label" for="photoInput">Aggiungi una foto <span class="optional-label">facoltativa · max 5 MB</span></label>
-      <label class="photo-picker" for="photoInput"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Scegli una foto dal dispositivo</span><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp"></label>
-      <div class="photo-preview hidden" id="photoPreview"><img id="photoPreviewImage" alt="Anteprima della foto selezionata"><button type="button" id="removePhoto" class="remove-photo">Rimuovi foto</button></div>
-      <label class="photo-consent hidden" id="photoConsentWrap"><input id="photoConsent" type="checkbox"><span>Confermo di avere il diritto di condividere questa foto e accetto che venga caricata online e visualizzata da chi riceve il link. La foto sarà accessibile tramite un URL pubblico.</span></label>
-      <button class="primary-btn create-invite-btn" id="makeInvite" type="button">Crea il link della dedica <span aria-hidden="true">✧</span></button>
-      <p class="invite-status" id="inviteStatus" role="status" aria-live="polite"></p>
-      <p class="invite-privacy">Le statistiche facoltative vengono registrate solo dopo consenso. <a href="privacy.html" style="color:#ffe1a3;">Informativa privacy</a>.</p>
-    </form>
-  </dialog>
-
-  <div class="consent-banner hidden" id="consentBanner" role="dialog" aria-label="Preferenze statistiche">
-    <div><strong>Un'informazione sulla privacy</strong><p>Con il tuo consenso registriamo visite, eventi delle dediche, nome del destinatario e link della foto usando un ID casuale del browser. La dashboard non salva IP; i fornitori tecnici possono trattare dati di connessione. Consulta la privacy.</p><a href="privacy.html" style="color:#ffe1a3;font-size:.74rem;">Informativa privacy</a></div>
-    <div class="consent-actions"><button id="acceptStats" type="button">Accetta statistiche</button><button id="rejectStats" type="button">No, grazie</button></div>
+  <!-- COMPOSER: TUTTA LA DEDICA È SALVATA NEL LINK -->
+  <div class="modal-backdrop hidden" id="composerModal" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+    <div class="composer-card">
+      <button class="modal-close" id="closeComposer" type="button" aria-label="Chiudi">×</button>
+      <div class="composer-ornament">✦ ❄ ✦</div>
+      <p class="eyebrow">UN PENSIERO DA REGALARE</p>
+      <h2 id="composerTitle">Crea la tua dedica</h2>
+      <p class="composer-intro">Decidi chi manda gli auguri, a chi sono destinati e aggiungi un messaggio personale.</p>
+      <form id="dedicationForm">
+        <label for="senderName">Da parte di</label>
+        <input id="senderName" name="sender" maxlength="32" value="Luca" placeholder="Il tuo nome" required>
+        <label for="recipientName">Per chi è la dedica?</label>
+        <input id="recipientName" name="recipient" maxlength="32" placeholder="Nome del destinatario" required>
+        <label for="dedicationMessage">Il tuo messaggio</label>
+        <textarea id="dedicationMessage" name="message" maxlength="420" rows="4" placeholder="Ti auguro un Natale pieno di..." required></textarea>
+        <div class="photo-label-row"><label for="dedicationPhoto">Aggiungi una foto <span>(facoltativa)</span></label><span class="photo-limit">JPG / PNG / WebP</span></div>
+        <label class="upload-box" for="dedicationPhoto"><span class="upload-icon">＋</span><span id="photoLabel">Scegli una foto dal dispositivo</span><small>La foto viene compressa e inserita nel link, senza caricamenti online.</small></label>
+        <input class="file-input" id="dedicationPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+        <img class="upload-preview hidden" id="uploadPreview" alt="Anteprima della foto scelta">
+        <p class="local-note"><span>🔒</span> Nessun account, database o caricamento su server. Il testo e l'eventuale foto sono contenuti nel link che condividerai.</p>
+        <button class="primary-button form-submit" type="submit" id="generateLink">Genera il link della dedica <span>✧</span></button>
+      </form>
+      <div class="share-result hidden" id="shareResult">
+        <div class="result-check">✓</div>
+        <h3>La tua dedica è pronta!</h3>
+        <p>Condividi questo link: chi lo aprirà troverà la tua lettera e la sorpresa da grattare.</p>
+        <input id="generatedUrl" class="generated-url" type="text" readonly aria-label="Link della dedica">
+        <div class="result-actions">
+          <button class="primary-button" id="copyLink" type="button">Copia il link</button>
+          <button class="secondary-button" id="nativeShare" type="button">Condividi ↗</button>
+        </div>
+        <p class="long-link-note" id="linkNote"></p>
+        <button class="quiet-button" id="editDedication" type="button">Modifica la dedica</button>
+      </div>
+    </div>
   </div>
-  <button class="privacy-settings" id="privacySettings" type="button">Privacy</button>
 
-  <div class="corner-note" id="cornerNote">Un augurio da Luca</div>
-  <div class="scene-bottom hidden" id="sceneBottom"><span>Esprimi un desiderio</span><i class="dot"></i><span>tocca il cielo per un fuoco d'artificio</span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="jingleBells" src="assets/jingle-bells.wav" preload="auto" loop></audio>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js"></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
