@@ -6,6 +6,8 @@
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const params = new URLSearchParams(window.location.search);
       const recipient = (params.get('a') || '').trim().slice(0, 24);
+      const invitedMessage = (params.get('m') || '').trim().slice(0, 360);
+      const invitedPhoto = (params.get('foto') || '').trim();
       const screens = ['intro', 'letter', 'scene'].map(id => document.getElementById(id));
       const random = (min, max) => min + Math.random() * (max - min);
       const colors = ['#ff6f80', '#ffd477', '#76e6ba', '#83cfff', '#fff4d9', '#c5a5ff'];
@@ -14,12 +16,26 @@
 
       const title = document.getElementById('letterTitle');
       const nameAccent = document.getElementById('nameAccent');
+      const letterText = document.getElementById('letterText');
+      const sharedPhotoWrap = document.getElementById('sharedPhotoWrap');
+      const sharedPhoto = document.getElementById('sharedPhoto');
       if (recipient) {
         title.textContent = `Buon Natale, ${recipient}`;
         nameAccent.textContent = `, ${recipient}`;
         document.title = `Buon Natale, ${recipient} · da Luca`;
       } else {
         nameAccent.textContent = '';
+      }
+      if (invitedMessage) letterText.textContent = invitedMessage;
+      if (invitedPhoto && window.NATALE_CONFIG) {
+        try {
+          const photo = new URL(invitedPhoto);
+          const project = new URL(window.NATALE_CONFIG.supabaseUrl);
+          if (photo.protocol === 'https:' && photo.hostname === project.hostname && photo.pathname.includes('/storage/v1/object/public/christmas-photos/')) {
+            sharedPhoto.src = photo.href;
+            sharedPhotoWrap.classList.remove('hidden');
+          }
+        } catch (_) { /* URL foto non valida: non viene caricata. */ }
       }
 
       function resize() {
@@ -347,7 +363,7 @@
         button.disabled = true;
         document.getElementById('intro').classList.add('is-opening');
         startMusic();
-        window.setTimeout(() => goTo(1), 390);
+        window.setTimeout(() => goTo(1), 980);
       });
       document.getElementById('enterScene').addEventListener('click', () => goTo(2));
       document.getElementById('fireworkButton').addEventListener('click', () => {
@@ -405,19 +421,194 @@
       // In Chrome/Safari con autoplay sonoro bloccato, partirà al primo tap sul regalo.
       startMusic();
 
-      document.getElementById('shareButton').addEventListener('click', async () => {
-        const name = window.prompt('A chi vuoi dedicare questi auguri?');
-        if (!name || !name.trim()) return;
-        const url = new URL(window.location.href);
-        url.searchParams.set('a', name.trim().slice(0, 24));
+      // Supabase: upload delle foto e statistiche facoltative con consenso.
+      const config = window.NATALE_CONFIG || {};
+      const configured = Boolean(window.supabase && config.supabaseUrl && config.supabaseAnonKey &&
+        config.supabaseUrl.startsWith('https://') && !config.supabaseUrl.includes('INCOLLA_') &&
+        config.supabaseAnonKey.length > 20 && !config.supabaseAnonKey.includes('INCOLLA_'));
+      let backend = null;
+      if (configured) {
+        try { backend = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey); }
+        catch (error) { console.warn('Configurazione Supabase non valida.', error); }
+      }
+
+      const consentBanner = document.getElementById('consentBanner');
+      const statsConsentKey = 'natale_stats_consent_v1';
+      const visitorKey = 'natale_visitor_id_v1';
+      const statsAllowed = () => localStorage.getItem(statsConsentKey) === 'yes';
+      function visitorId() {
+        let id = localStorage.getItem(visitorKey);
+        if (!id) {
+          id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+          localStorage.setItem(visitorKey, id);
+        }
+        return id;
+      }
+      async function logEvent(eventType, extras = {}) {
+        if (!backend || !statsAllowed()) return;
         try {
-          await navigator.clipboard.writeText(url.toString());
-          const button = document.getElementById('shareButton');
-          const original = button.innerHTML;
-          button.textContent = '✓ Link copiato!';
-          window.setTimeout(() => { button.innerHTML = original; }, 2200);
+          await backend.from('christmas_events').insert({
+            visitor_id: visitorId(),
+            event_type: eventType,
+            recipient_name: extras.recipient_name || null,
+            photo_url: extras.photo_url || null,
+            page_path: window.location.pathname
+          });
+        } catch (error) { console.warn('Statistiche non disponibili.', error); }
+      }
+      if (backend && !localStorage.getItem(statsConsentKey)) {
+        window.setTimeout(() => consentBanner.classList.remove('hidden'), 1200);
+      } else if (backend && statsAllowed()) {
+        logEvent('page_view', { recipient_name: recipient || null });
+      } else if (!backend) {
+        document.getElementById('privacySettings').classList.add('hidden');
+      }
+      document.getElementById('acceptStats').addEventListener('click', () => {
+        localStorage.setItem(statsConsentKey, 'yes');
+        consentBanner.classList.add('hidden');
+        logEvent('page_view', { recipient_name: recipient || null });
+      });
+      document.getElementById('rejectStats').addEventListener('click', () => {
+        localStorage.setItem(statsConsentKey, 'no');
+        localStorage.removeItem(visitorKey);
+        consentBanner.classList.add('hidden');
+      });
+      document.getElementById('privacySettings').addEventListener('click', () => {
+        localStorage.removeItem(statsConsentKey);
+        localStorage.removeItem(visitorKey);
+        consentBanner.classList.remove('hidden');
+      });
+
+      const inviteDialog = document.getElementById('inviteDialog');
+      const photoInput = document.getElementById('photoInput');
+      const photoPreview = document.getElementById('photoPreview');
+      const photoPreviewImage = document.getElementById('photoPreviewImage');
+      const photoPickerText = document.getElementById('photoPickerText');
+      const photoConsentWrap = document.getElementById('photoConsentWrap');
+      const photoConsent = document.getElementById('photoConsent');
+      const inviteStatus = document.getElementById('inviteStatus');
+      let selectedPhoto = null;
+      let previewUrl = null;
+
+      document.getElementById('shareButton').addEventListener('click', () => {
+        inviteStatus.textContent = '';
+        inviteDialog.showModal();
+      });
+      document.getElementById('closeInvite').addEventListener('click', () => inviteDialog.close());
+      inviteDialog.addEventListener('click', event => {
+        if (event.target === inviteDialog) inviteDialog.close();
+      });
+      photoInput.addEventListener('change', () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          inviteStatus.textContent = 'Formato non supportato. Usa JPG, PNG o WebP.';
+          photoInput.value = '';
+          selectedPhoto = null;
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          inviteStatus.textContent = 'La foto supera 5 MB. Scegline una più leggera.';
+          photoInput.value = '';
+          selectedPhoto = null;
+          return;
+        }
+        selectedPhoto = file;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        photoPreviewImage.src = previewUrl;
+        photoPreview.classList.remove('hidden');
+        photoConsentWrap.classList.remove('hidden');
+        photoPickerText.textContent = file.name;
+        inviteStatus.textContent = '';
+      });
+      document.getElementById('removePhoto').addEventListener('click', () => {
+        selectedPhoto = null;
+        photoInput.value = '';
+        photoConsent.checked = false;
+        photoPreview.classList.add('hidden');
+        photoConsentWrap.classList.add('hidden');
+        photoPickerText.textContent = 'Scegli una foto dal dispositivo';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+      });
+
+      async function compressPhoto(file) {
+        let source;
+        if (window.createImageBitmap) {
+          source = await window.createImageBitmap(file);
+        } else {
+          source = await new Promise((resolve, reject) => {
+            const image = new Image();
+            const tempUrl = URL.createObjectURL(file);
+            image.onload = () => { URL.revokeObjectURL(tempUrl); resolve(image); };
+            image.onerror = () => { URL.revokeObjectURL(tempUrl); reject(new Error('Impossibile leggere la foto.')); };
+            image.src = tempUrl;
+          });
+        }
+        const maxSide = 1600;
+        const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(source.width * scale);
+        canvas.height = Math.round(source.height * scale);
+        const context = canvas.getContext('2d');
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        if (source.close) source.close();
+        return await new Promise((resolve, reject) => {
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Impossibile elaborare la foto.')), 'image/webp', .82);
+        });
+      }
+      async function uploadPhoto(file) {
+        if (!backend) throw new Error('Il caricamento foto non è ancora configurato. Prima va collegato il progetto Supabase seguendo la guida inclusa.');
+        const blob = await compressPhoto(file);
+        const contentType = blob.type || 'image/png';
+        const extension = contentType === 'image/webp' ? 'webp' : 'png';
+        const fileId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const filePath = `invites/${fileId}.${extension}`;
+        const { error } = await backend.storage.from('christmas-photos').upload(filePath, blob, {
+          cacheControl: '31536000', contentType, upsert: false
+        });
+        if (error) throw error;
+        const { data } = backend.storage.from('christmas-photos').getPublicUrl(filePath);
+        return data.publicUrl;
+      }
+      document.getElementById('makeInvite').addEventListener('click', async event => {
+        const button = event.currentTarget;
+        const inviteName = document.getElementById('inviteName').value.trim().slice(0, 24);
+        const inviteMessage = document.getElementById('inviteMessage').value.trim().slice(0, 360);
+        if (!inviteName) { inviteStatus.textContent = 'Scrivi il nome della persona a cui vuoi dedicare gli auguri.'; return; }
+        if (selectedPhoto && !photoConsent.checked) { inviteStatus.textContent = 'Per caricare la foto devi confermare il consenso qui sopra.'; return; }
+        button.disabled = true;
+        inviteStatus.textContent = selectedPhoto ? 'Sto preparando e caricando la foto…' : 'Sto creando il tuo invito…';
+        try {
+          let photoUrl = '';
+          if (selectedPhoto) {
+            photoUrl = await uploadPhoto(selectedPhoto);
+            await logEvent('photo_uploaded', { recipient_name: inviteName, photo_url: photoUrl });
+          }
+          const url = new URL(window.location.href);
+          url.search = '';
+          url.hash = '';
+          url.searchParams.set('a', inviteName);
+          if (inviteMessage) url.searchParams.set('m', inviteMessage);
+          if (photoUrl) url.searchParams.set('foto', photoUrl);
+          await logEvent('invitation_created', { recipient_name: inviteName, photo_url: photoUrl || null });
+          try {
+            await navigator.clipboard.writeText(url.toString());
+            inviteStatus.textContent = 'Link copiato! Ora puoi inviarlo alla persona che hai scelto. 🎄';
+          } catch (_) {
+            inviteStatus.innerHTML = '';
+            const link = document.createElement('a');
+            link.href = url.toString();
+            link.textContent = 'Apri il link della dedica';
+            link.target = '_blank';
+            link.rel = 'noopener';
+            inviteStatus.append('Copia o apri questo link: ', link);
+          }
         } catch (error) {
-          window.prompt('Copia questo link e invialo:', url.toString());
+          inviteStatus.textContent = error && error.message ? error.message : 'Non sono riuscito a creare il link. Riprova.';
+        } finally {
+          button.disabled = false;
         }
       });
 

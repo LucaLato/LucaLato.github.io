@@ -9,13 +9,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <audio id="christmasMusic" src="assets/jingle-bells.wav" autoplay loop preload="auto" playsinline></audio>
   <canvas id="sky" aria-label="Cielo stellato, neve e albero di Natale luminoso"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="cinematic-light" aria-hidden="true"></div>
+  <div class="cinematic-frame" aria-hidden="true"><span>CHRISTMAS 2026</span><i></i><span>UNA STORIA DI LUCE</span></div>
   <img class="holiday-ornaments" src="assets/holiday-garland.svg" alt="" aria-hidden="true">
 
   <div class="topbar"><span>Una notte speciale · Natale 2026</span></div>
@@ -43,7 +45,11 @@
         <div class="letter-seal" aria-hidden="true">✦</div>
         <span class="eyebrow">Una dedica per te</span>
         <h2 class="letter-title" id="letterTitle">Buon Natale</h2>
-        <p class="letter-text">Che sia pieno di luce, calore e belle persone. Che tu possa trovare serenità nelle cose semplici, sorrisi inaspettati e tanti motivi per guardare al futuro con entusiasmo.<br><br>E che il 2027 ti sorprenda, nel modo più bello.</p>
+        <p class="letter-text" id="letterText">Che sia pieno di luce, calore e belle persone. Che tu possa trovare serenità nelle cose semplici, sorrisi inaspettati e tanti motivi per guardare al futuro con entusiasmo.<br><br>E che il 2027 ti sorprenda, nel modo più bello.</p>
+        <figure class="shared-photo hidden" id="sharedPhotoWrap">
+          <img id="sharedPhoto" alt="Foto allegata alla dedica natalizia" loading="lazy">
+          <figcaption>Un ricordo da custodire</figcaption>
+        </figure>
         <div class="letter-signature">Con affetto, Luca</div>
         <button class="primary-btn" id="enterScene" type="button">Accendi la magia <span aria-hidden="true">✧</span></button>
       </div>
@@ -62,16 +68,44 @@
           </button>
           <button class="secondary-btn" id="shareButton" type="button">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Dedica a qualcuno
+            Crea una dedica
           </button>
         </div>
       </div>
     </section>
   </main>
 
+  <dialog class="invite-dialog" id="inviteDialog" aria-labelledby="inviteTitle">
+    <form class="invite-card" method="dialog" onsubmit="return false">
+      <button class="dialog-close" id="closeInvite" type="button" aria-label="Chiudi">×</button>
+      <span class="eyebrow">Un pensiero da condividere</span>
+      <h2 id="inviteTitle">Crea la tua dedica</h2>
+      <p class="invite-intro">Personalizza il biglietto: scegli a chi dedicarlo, scrivi un messaggio e aggiungi una foto speciale.</p>
+      <label class="field-label" for="inviteName">A chi vuoi fare gli auguri?</label>
+      <input class="invite-input" id="inviteName" maxlength="24" placeholder="Es. Maria" autocomplete="name">
+      <label class="field-label" for="inviteMessage">Il tuo messaggio</label>
+      <textarea class="invite-input invite-message" id="inviteMessage" maxlength="360" rows="4" placeholder="Ti auguro un Natale pieno di...">Che sia un Natale pieno di luce, serenità e momenti da ricordare. Ti auguro il meglio, oggi e per tutto l'anno che verrà!</textarea>
+      <label class="field-label" for="photoInput">Aggiungi una foto <span class="optional-label">facoltativa · max 5 MB</span></label>
+      <label class="photo-picker" for="photoInput"><span class="photo-picker-icon">＋</span><span id="photoPickerText">Scegli una foto dal dispositivo</span><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="photo-preview hidden" id="photoPreview"><img id="photoPreviewImage" alt="Anteprima della foto selezionata"><button type="button" id="removePhoto" class="remove-photo">Rimuovi foto</button></div>
+      <label class="photo-consent hidden" id="photoConsentWrap"><input id="photoConsent" type="checkbox"><span>Confermo di avere il diritto di condividere questa foto e accetto che venga caricata online e visualizzata da chi riceve il link. La foto sarà accessibile tramite un URL pubblico.</span></label>
+      <button class="primary-btn create-invite-btn" id="makeInvite" type="button">Crea il link della dedica <span aria-hidden="true">✧</span></button>
+      <p class="invite-status" id="inviteStatus" role="status" aria-live="polite"></p>
+      <p class="invite-privacy">Le statistiche facoltative vengono registrate solo dopo consenso. <a href="privacy.html" style="color:#ffe1a3;">Informativa privacy</a>.</p>
+    </form>
+  </dialog>
+
+  <div class="consent-banner hidden" id="consentBanner" role="dialog" aria-label="Preferenze statistiche">
+    <div><strong>Un'informazione sulla privacy</strong><p>Con il tuo consenso registriamo visite, eventi delle dediche, nome del destinatario e link della foto usando un ID casuale del browser. La dashboard non salva IP; i fornitori tecnici possono trattare dati di connessione. Consulta la privacy.</p><a href="privacy.html" style="color:#ffe1a3;font-size:.74rem;">Informativa privacy</a></div>
+    <div class="consent-actions"><button id="acceptStats" type="button">Accetta statistiche</button><button id="rejectStats" type="button">No, grazie</button></div>
+  </div>
+  <button class="privacy-settings" id="privacySettings" type="button">Privacy</button>
+
   <div class="corner-note" id="cornerNote">Un augurio da Luca</div>
   <div class="scene-bottom hidden" id="sceneBottom"><span>Esprimi un desiderio</span><i class="dot"></i><span>tocca il cielo per un fuoco d'artificio</span></div>
 
-    <script src="js/app.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
