@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Tracker — Dashboard Finanziaria</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js per grafico a ciambella -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            bgBase: '#0b0f14',
+            bgCard: '#131922',
+            bgHover: '#1a222e',
+            borderSubtle: '#222c3a',
+            accentGreen: '#10b981',
+            accentRed: '#ef4444',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0f14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar scura */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #222c3a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    .glass-modal {
+      background: rgba(19, 25, 34, 0.96);
+      backdrop-filter: blur(12px);
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spin-slow 1s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-auto pointer-events-none"></div>
+
+  <!-- HEADER / NAVBAR -->
+  <header class="sticky top-0 z-40 border-b border-borderSubtle bg-bgBase/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+          <i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white truncate">Portfolio Tracker</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:flex items-center gap-1.5">
+            <span id="status-dot" class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="last-refresh-label">In attesa di aggiornamento...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Azioni Navbar -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Toggle Valuta EUR / USD -->
+        <div class="flex items-center rounded-xl bg-bgCard border border-borderSubtle p-0.5 text-xs font-medium">
+          <button id="btn-currency-eur" type="button" class="px-2.5 py-1.5 rounded-lg transition-colors bg-emerald-500/20 text-emerald-300">EUR</button>
+          <button id="btn-currency-usd" type="button" class="px-2.5 py-1.5 rounded-lg transition-colors text-slate-400 hover:text-white">USD</button>
+        </div>
+
+        <!-- Pulsante Aggiorna Prezzi -->
+        <button id="btn-refresh" type="button" title="Aggiorna prezzi ora"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-bgCard hover:bg-bgHover border border-borderSubtle text-xs sm:text-sm font-medium text-slate-200 transition-colors">
+          <i id="refresh-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Aggiorna</span>
+        </button>
+
+        <!-- Impostazioni API / Config -->
+        <button id="btn-open-settings" type="button" title="Impostazioni API"
+          class="p-2 rounded-xl bg-bgCard hover:bg-bgHover border border-borderSubtle text-slate-300 hover:text-white transition-colors">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Profilo / Auth -->
+        <button id="btn-open-auth" type="button"
+          class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-semibold transition-colors">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span id="auth-btn-label" class="hidden sm:inline">Accedi</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Banner stato account / modalita -->
+    <div id="mode-banner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/25 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+        <span id="mode-banner-text">Modalità ospite attiva: i tuoi dati sono salvati nel browser in questa sessione. Accedi o registra un account per sincronizzarli nel cloud.</span>
+      </div>
+      <button id="btn-banner-auth" type="button" class="self-start sm:self-auto px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-medium transition-colors whitespace-nowrap">
+        Gestisci Account
+      </button>
+    </div>
+
+    <!-- SEZIONE 1: DASHBOARD RIEPILOGATIVA -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+      <!-- KPI Cards (8 colonne su desktop) -->
+      <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Valore Totale -->
+        <div class="sm:col-span-2 rounded-2xl bg-bgCard border border-borderSubtle p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Valore Totale Portafoglio</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-lg bg-bgBase border border-borderSubtle text-slate-400">
+              <i data-lucide="clock" class="w-3 h-3"></i>
+              <span id="countdown-label">Auto-refresh 60s</span>
+            </span>
+          </div>
+          <div class="mt-3 flex flex-wrap items-baseline gap-3">
+            <div id="kpi-total-value" class="text-3xl sm:text-4xl font-bold text-white font-num tracking-tight">€0,00</div>
+            <div id="kpi-daily-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold font-num bg-slate-800 text-slate-300">
+              <span>24h: €0,00 (0,00%)</span>
+            </div>
+          </div>
+          <div class="mt-4 pt-4 border-t border-borderSubtle/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+            <span>Asset monitorati: <strong id="kpi-asset-count" class="text-slate-200 font-num">0</strong></span>
+            <span>Cambio EUR/USD: <strong id="kpi-fx-rate" class="text-slate-200 font-num">—</strong></span>
+            <span id="user-email-pill" class="truncate max-w-[200px] text-emerald-400/90">Non autenticato</span>
+          </div>
+        </div>
+
+        <!-- P&L Totale -->
+        <div class="rounded-2xl bg-bgCard border border-borderSubtle p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-slate-400">P&amp;L Totale</span>
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-500"></i>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-total-pnl" class="text-2xl font-bold font-num text-white">€0,00</div>
+            <div id="kpi-total-pnl-pct" class="mt-1 text-xs font-medium font-num text-slate-400">0,00% rispetto al carico</div>
+          </div>
+          <div class="mt-3 text-[11px] text-slate-500">
+            Capitale investito: <span id="kpi-total-cost" class="text-slate-300 font-num">€0,00</span>
+          </div>
+        </div>
+
+        <!-- P&L Giornaliero Stimato -->
+        <div class="rounded-2xl bg-bgCard border border-borderSubtle p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-slate-400">P&amp;L 24h Stimato</span>
+            <i data-lucide="activity" class="w-4 h-4 text-slate-500"></i>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-daily-pnl" class="text-2xl font-bold font-num text-white">€0,00</div>
+            <div id="kpi-daily-pnl-pct" class="mt-1 text-xs font-medium font-num text-slate-400">0,00% ultime 24 ore</div>
+          </div>
+          <div class="mt-3 text-[11px] text-slate-500">
+            Basato sulla variazione API 24h
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafico a Ciambella Ripartizione (4 colonne su desktop) -->
+      <div class="lg:col-span-4 rounded-2xl bg-bgCard border border-borderSubtle p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-medium uppercase tracking-wider text-slate-400">Ripartizione Portafoglio</h2>
+          <i data-lucide="pie-chart" class="w-4 h-4 text-slate-500"></i>
+        </div>
+        <div class="relative flex-1 flex items-center justify-center min-h-[190px]">
+          <canvas id="allocationChart"></canvas>
+          <div id="chart-empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-center text-slate-500 text-xs">
+            <i data-lucide="pie-chart" class="w-8 h-8 mb-2 opacity-40"></i>
+            <span>Aggiungi un asset per<br />vedere la ripartizione</span>
+          </div>
+        </div>
+        <div id="allocation-legend" class="mt-4 grid grid-cols-3 gap-2 text-center">
+          <!-- Popolato dinamicamente -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: MODULO AGGIUNGI ASSET + LISTA ASSET -->
+    <section class="space-y-4">
+      <!-- Header Sezione Lista + Bottone Aggiungi -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-lg font-semibold text-white mr-2">I tuoi Asset</h2>
+          <div class="flex items-center gap-1 bg-bgCard border border-borderSubtle rounded-xl p-1 text-xs">
+            <button type="button" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-medium transition-colors">Tutti</button>
+            <button type="button" data-filter="crypto" class="filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition-colors">Crypto</button>
+            <button type="button" data-filter="meme" class="filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition-colors">Meme</button>
+            <button type="button" data-filter="stock" class="filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition-colors">Azioni/ETF</button>
+          </div>
+        </div>
+
+        <button id="btn-open-add-modal" type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition-colors shadow-lg shadow-emerald-500/10">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Aggiungi Asset</span>
+        </button>
+      </div>
+
+      <!-- Tabella Responsive -->
+      <div class="rounded-2xl bg-bgCard border border-borderSubtle overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="border-b border-borderSubtle text-[11px] uppercase tracking-wider text-slate-400 bg-bgBase/40">
+                <th class="py-3.5 px-5 font-medium">Asset</th>
+                <th class="py-3.5 px-4 font-medium text-right">Quantità</th>
+                <th class="py-3.5 px-4 font-medium text-right">Prezzo Attuale</th>
+                <th class="py-3.5 px-4 font-medium text-right">Valore Posizione</th>
+                <th class="py-3.5 px-4 font-medium text-right">P&amp;L Totale</th>
+                <th class="py-3.5 px-4 font-medium text-center">Stato</th>
+                <th class="py-3.5 px-5 font-medium text-right">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="assets-tbody" class="divide-y divide-borderSubtle/70 text-sm">
+              <!-- Righe generate via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Stato vuoto tabella -->
+        <div id="table-empty-state" class="hidden py-14 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-bgBase border border-borderSubtle flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="wallet" class="w-6 h-6 text-slate-500"></i>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-200">Il tuo portafoglio è vuoto</h3>
+          <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Aggiungi la tua prima crypto, meme coin o azione per iniziare a monitorare prezzi e rendimenti in tempo reale.</p>
+          <button id="btn-empty-add" type="button" class="mt-4 px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition-colors">
+            + Aggiungi il primo asset
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-6 border-t border-borderSubtle/60 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <p>Portfolio Tracker • Prezzi da CoinGecko, DexScreener &amp; Finnhub</p>
+    <p>Pronto per GitHub Pages (<span class="font-mono text-slate-400">lucalato.github.io</span>)</p>
+  </footer>
+
+  <!-- MODAL: AGGIUNGI / MODIFICA ASSET -->
+  <div id="asset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-modal border border-borderSubtle rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <h3 id="asset-modal-title" class="text-base font-semibold text-white">Aggiungi Nuovo Asset</h3>
+        <button type="button" data-close-modal="asset-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-bgHover">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="asset-form" class="p-6 space-y-4">
+        <input type="hidden" id="asset-id" />
+
+        <!-- Categoria -->
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Categoria</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="crypto" checked class="peer sr-only" />
+              <div class="py-2.5 px-3 rounded-xl border border-borderSubtle bg-bgBase text-center text-xs font-medium text-slate-400 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300 transition-colors">
+                🪙 Crypto
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="meme" class="peer sr-only" />
+              <div class="py-2.5 px-3 rounded-xl border border-borderSubtle bg-bgBase text-center text-xs font-medium text-slate-400 peer-checked:border-purple-500 peer-checked:bg-purple-500/15 peer-checked:text-purple-300 transition-colors">
+                🚀 Meme Coin
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="category" value="stock" class="peer sr-only" />
+              <div class="py-2.5 px-3 rounded-xl border border-borderSubtle bg-bgBase text-center text-xs font-medium text-slate-400 peer-checked:border-sky-500 peer-checked:bg-sky-500/15 peer-checked:text-sky-300 transition-colors">
+                📈 Azioni/ETF
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Nome & Ticker -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="asset-name" class="block text-xs font-medium text-slate-300 mb-1.5">Nome Asset</label>
+            <input id="asset-name" type="text" required placeholder="es. Bitcoin, Solana, NVIDIA"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="asset-ticker" class="block text-xs font-medium text-slate-300 mb-1.5">Ticker / Simbolo</label>
+            <input id="asset-ticker" type="text" required placeholder="es. BTC, SOL, NVDA"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Campo dinamico: Contract Address (per Meme Coin) o CoinGecko ID (opzionale per Crypto) -->
+        <div id="contract-group" class="hidden">
+          <label for="asset-contract" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Contract Address <span class="text-slate-500 font-normal">(Solana/ETH/Base — consigliato per DexScreener)</span>
+          </label>
+          <input id="asset-contract" type="text" placeholder="es. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-purple-500" />
+        </div>
+
+        <!-- Quantità e Prezzo Medio di Carico -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="asset-qty" class="block text-xs font-medium text-slate-300 mb-1.5">Quantità Posseduta</label>
+            <input id="asset-qty" type="number" step="any" min="0" required placeholder="es. 0.5 o 150000"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="asset-avg-price" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Prezzo Medio Carico (<span class="currency-symbol-label">€</span>) <span class="text-slate-500 font-normal">opz.</span>
+            </label>
+            <input id="asset-avg-price" type="number" step="any" min="0" placeholder="es. 55000"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Prezzo Manuale di Fallback -->
+        <div>
+          <label for="asset-manual-price" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Prezzo Manuale di Fallback (<span class="currency-symbol-label">€</span>) <span class="text-slate-500 font-normal">utile per Azioni/ETF o offline</span>
+          </label>
+          <input id="asset-manual-price" type="number" step="any" min="0" placeholder="Usato se l'API non risponde"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="asset-modal" class="px-4 py-2.5 rounded-xl bg-bgBase hover:bg-bgHover border border-borderSubtle text-xs font-medium text-slate-300 transition-colors">
+            Annulla
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
+            Salva Asset
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTENTICAZIONE -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-modal border border-borderSubtle rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Account &amp; Sincronizzazione</h3>
+        <button type="button" data-close-modal="auth-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-bgHover">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Vista non autenticato (Login / Registrati) -->
+      <div id="auth-form-view" class="p-6 space-y-4">
+        <div class="flex rounded-xl bg-bgBase border border-borderSubtle p-1 text-xs font-medium">
+          <button id="tab-login" type="button" class="flex-1 py-2 rounded-lg bg-bgHover text-white transition-colors">Accedi</button>
+          <button id="tab-register" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition-colors">Registrati</button>
+        </div>
+
+        <form id="auth-form" class="space-y-3">
+          <div>
+            <label for="auth-email" class="block text-xs font-medium text-slate-300 mb-1">Email</label>
+            <input id="auth-email" type="email" required placeholder="nome@esempio.it"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="Minimo 6 caratteri"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <p id="auth-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2"></p>
+          <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition-colors">
+            Accedi
+          </button>
+        </form>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-borderSubtle"></div>
+          <span class="shrink mx-3 text-[11px] text-slate-500">oppure</span>
+          <div class="flex-grow border-t border-borderSubtle"></div>
+        </div>
+
+        <button id="btn-guest-login" type="button" class="w-full py-2.5 rounded-xl bg-bgBase hover:bg-bgHover border border-borderSubtle text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+          <span>Continua come Ospite (Demo)</span>
+        </button>
+      </div>
+
+      <!-- Vista già autenticato -->
+      <div id="auth-profile-view" class="hidden p-6 space-y-4">
+        <div class="rounded-xl bg-bgBase border border-borderSubtle p-4 space-y-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p id="profile-email" class="text-sm font-semibold text-white truncate">—</p>
+              <p id="profile-uid" class="text-[11px] font-mono text-slate-400 break-all">ID: —</p>
+            </div>
+          </div>
+          <p id="profile-storage-status" class="text-[11px] text-emerald-400 pt-1">Sincronizzazione cloud attiva</p>
+        </div>
+
+        <button id="btn-logout" type="button" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-sm font-semibold transition-colors">
+          Esci dall'account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPOSTAZIONI API (Finnhub & Configurazione GitHub Pages) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-modal border border-borderSubtle rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Impostazioni &amp; API</h3>
+        <button type="button" data-close-modal="settings-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-bgHover">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <label for="input-finnhub-key" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Finnhub API Key <span class="text-slate-500 font-normal">(opzionale, per Azioni/ETF live)</span>
+          </label>
+          <input id="input-finnhub-key" type="password" placeholder="Incolla la tua API key gratuita di finnhub.io"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-bgBase border border-borderSubtle text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            CoinGecko (Crypto) e DexScreener (Meme Coin) funzionano automaticamente senza alcuna chiave.
+          </p>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="settings-modal" class="px-4 py-2 rounded-xl bg-bgBase hover:bg-bgHover border border-borderSubtle text-xs font-medium text-slate-300">
+            Chiudi
+          </button>
+          <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold">
+            Salva Impostazioni
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFERMA ELIMINAZIONE (al posto di confirm()) -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-modal border border-borderSubtle rounded-2xl w-full max-w-sm shadow-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white">Elimina Asset</h3>
+          <p id="delete-modal-text" class="text-xs text-slate-400 mt-0.5">Sei sicuro di voler rimuovere questo asset dal portafoglio?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" data-close-modal="delete-modal" class="px-4 py-2 rounded-xl bg-bgBase hover:bg-bgHover border border-borderSubtle text-xs font-medium text-slate-300">
+          Annulla
+        </button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white text-xs font-semibold">
+          Elimina
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGICA APPLICATIVA + FIREBASE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIGURAZIONE FIREBASE (Compatibile con GitHub Pages & Canvas)
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'portfolio-tracker-lucalato';
+    let firebaseConfig = null;
+
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      try {
+        firebaseConfig = JSON.parse(__firebase_config);
+      } catch (e) {
+        console.warn('Errore parsing __firebase_config:', e);
+      }
+    }
+
+    // Se stai pubblicando su GitHub Pages (lucalato.github.io), inserisci qui
+    // il tuo oggetto firebaseConfig dalla console Firebase per attivare il cloud:
+    if (!firebaseConfig) {
+      firebaseConfig = {
+        apiKey: "AIzaSyB-KDgrb1Z1GYRtR9rWGE4RcJD2tTgrWwY",
+        authDomain: "portfolio-22fea.firebaseapp.com",
+        projectId: "portfolio-22fea",
+        storageBucket: "portfolio-22fea.firebasestorage.app",
+        messagingSenderId: "705317797862",
+        appId: "1:705317797862:web:24d34722fbd2f9a094e027",
+        measurementId: "G-07FJLG9HDX"
+      };
+    }
+
+    const isFirebaseConfigured = Boolean(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
+    let app = null, auth = null, db = null;
+    let currentUser = null;
+    let unsubscribeAssets = null;
+
+    if (isFirebaseConfigured) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    }
+
+    // =========================================================================
+    // 2. STATO APPLICAZIONE E MAPPA COINGECKO
+    // =========================================================================
+    const COINGECKO_MAP = {
+      BTC: 'bitcoin',
+      ETH: 'ethereum',
+      SOL: 'solana',
+      BNB: 'binancecoin',
+      XRP: 'ripple',
+      ADA: 'cardano',
+      DOGE: 'dogecoin',
+      AVAX: 'avalanche-2',
+      DOT: 'polkadot',
+      LINK: 'chainlink',
+      MATIC: 'matic-network',
+      POL: 'polygon-ecosystem-token',
+      SUI: 'sui',
+      ARB: 'arbitrum',
+      OP: 'optimism',
+      PEPE: 'pepe',
+      SHIB: 'shiba-inu',
+      BONK: 'bonk',
+      WIF: 'dogwifcoin',
+      TON: 'the-open-network',
+      LTC: 'litecoin',
+      TRX: 'tron',
+      UNI: 'uniswap',
+      AAVE: 'aave',
+      NEAR: 'near',
+      ATOM: 'cosmos',
+      USDT: 'tether',
+      USDC: 'usd-coin'
+    };
+
+    const DEMO_ASSETS = [
+      { id: 'demo-btc', category: 'crypto', name: 'Bitcoin', ticker: 'BTC', contractAddress: '', quantity: 0.15, avgPrice: 58000, manualPrice: 0 },
+      { id: 'demo-sol', category: 'crypto', name: 'Solana', ticker: 'SOL', contractAddress: '', quantity: 12, avgPrice: 125, manualPrice: 0 },
+      { id: 'demo-bonk', category: 'meme', name: 'Bonk', ticker: 'BONK', contractAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', quantity: 15000000, avgPrice: 0.000018, manualPrice: 0 },
+      { id: 'demo-nvda', category: 'stock', name: 'NVIDIA', ticker: 'NVDA', contractAddress: '', quantity: 8, avgPrice: 112, manualPrice: 135 }
+    ];
+
+    const state = {
+      assets: [],
+      prices: {}, // { [assetId]: { priceEur, priceUsd, change24h, source, updatedAt, status } }
+      currency: 'EUR', // 'EUR' | 'USD'
+      fxEurPerUsd: 0.92, // Aggiornato da CoinGecko
+      filter: 'ALL',
+      finnhubKey: '',
+      authMode: 'login', // 'login' | 'register'
+      pendingDeleteId: null,
+      refreshCountdown: 60,
+      isRefreshing: false,
+      chart: null
+    };
+
+    // =========================================================================
+    // 3. UTILITY FORMATTAZIONE & UI
+    // =========================================================================
+    function formatMoney(value, currency = state.currency) {
+      if (!isFinite(value)) value = 0;
+      const abs = Math.abs(value);
+      let maxFrac = 2;
+      if (abs > 0 && abs < 0.01) maxFrac = 6;
+      else if (abs > 0 && abs < 1) maxFrac = 4;
+
+      return new Intl.NumberFormat('it-IT', {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: abs > 0 && abs < 0.01 ? 4 : 2,
+        maximumFractionDigits: maxFrac
+      }).format(value);
+    }
+
+    function formatQty(value) {
+      if (!isFinite(value)) return '0';
+      if (value >= 1000) return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(value);
+      return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 6 }).format(value);
+    }
+
+    function formatPct(value) {
+      if (!isFinite(value)) value = 0;
+      const sign = value > 0 ? '+' : '';
+      return `${sign}${value.toFixed(2).replace('.', ',')}%`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
+        error: 'border-red-500/40 bg-red-950/90 text-red-200',
+        info: 'border-borderSubtle bg-bgCard/95 text-slate-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 4. FETCH PREZZI IN TEMPO REALE (CoinGecko, DexScreener, Finnhub)
+    // =========================================================================
+    async function refreshAllPrices(manual = false) {
+      if (state.isRefreshing) return;
+      state.isRefreshing = true;
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('animate-spin-slow');
+
+      try {
+        const now = new Date();
+
+        // 1) Aggiorna tasso di cambio EUR/USD tramite CoinGecko (Tether EUR)
+        try {
+          const fxRes = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=eur,usd');
+          if (fxRes.ok) {
+            const fxData = await fxRes.json();
+            if (fxData?.tether?.eur && fxData?.tether?.usd) {
+              state.fxEurPerUsd = fxData.tether.eur / fxData.tether.usd;
+            }
+          }
+        } catch (err) {
+          console.warn('FX rate fallback utilizzato:', err);
+        }
+
+        // 2) CRYPTO principali -> CoinGecko API batch
+        const cryptoAssets = state.assets.filter(a => a.category === 'crypto');
+        const cgIds = [...new Set(cryptoAssets.map(a => COINGECKO_MAP[a.ticker.toUpperCase()] || a.ticker.toLowerCase()))];
+        let cgData = {};
+
+        if (cgIds.length > 0) {
+          try {
+            const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgIds.join(','))}&vs_currencies=eur,usd&include_24hr_change=true`;
+            const res = await fetch(url);
+            if (res.ok) cgData = await res.json();
+          } catch (err) {
+            console.warn('Errore fetch CoinGecko:', err);
+          }
+        }
+
+        for (const asset of cryptoAssets) {
+          const cgId = COINGECKO_MAP[asset.ticker.toUpperCase()] || asset.ticker.toLowerCase();
+          const entry = cgData[cgId];
+          if (entry && (entry.eur || entry.usd)) {
+            state.prices[asset.id] = {
+              priceEur: entry.eur ?? entry.usd * state.fxEurPerUsd,
+              priceUsd: entry.usd ?? entry.eur / state.fxEurPerUsd,
+              change24h: entry.eur_24h_change ?? entry.usd_24h_change ?? 0,
+              source: 'CoinGecko',
+              updatedAt: now,
+              status: 'live'
+            };
+          } else {
+            applyFallbackPrice(asset, now, 'CoinGecko N/D');
+          }
+        }
+
+        // 3) MEME COIN -> DexScreener API (senza chiave)
+        const memeAssets = state.assets.filter(a => a.category === 'meme');
+        await Promise.all(memeAssets.map(async (asset) => {
+          try {
+            const url = asset.contractAddress && asset.contractAddress.trim().length > 10
+              ? `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(asset.contractAddress.trim())}`
+              : `https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(asset.ticker.trim())}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
+            if (pairs.length > 0) {
+              // Sceglie la coppia con liquidità maggiore
+              pairs.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+              const best = pairs[0];
+              const priceUsd = parseFloat(best.priceUsd);
+              if (isFinite(priceUsd) && priceUsd > 0) {
+                state.prices[asset.id] = {
+                  priceUsd,
+                  priceEur: priceUsd * state.fxEurPerUsd,
+                  change24h: parseFloat(best.priceChange?.h24 || 0),
+                  source: 'DexScreener',
+                  updatedAt: now,
+                  status: 'live'
+                };
+                return;
+              }
+            }
+            applyFallbackPrice(asset, now, 'Non trovato');
+          } catch (err) {
+            console.warn('Errore DexScreener per', asset.ticker, err);
+            applyFallbackPrice(asset, now, 'Fallback');
+          }
+        }));
+
+        // 4) AZIONI / ETF -> Finnhub (se API key presente) con fallback manuale
+        const stockAssets = state.assets.filter(a => a.category === 'stock');
+        await Promise.all(stockAssets.map(async (asset) => {
+          if (state.finnhubKey && state.finnhubKey.trim().length > 0) {
+            try {
+              const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(asset.ticker.toUpperCase())}&token=${encodeURIComponent(state.finnhubKey.trim())}`;
+              const res = await fetch(url);
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const q = await res.json();
+              if (q && q.c && q.c > 0) {
+                const priceUsd = parseFloat(q.c);
+                state.prices[asset.id] = {
+                  priceUsd,
+                  priceEur: priceUsd * state.fxEurPerUsd,
+                  change24h: parseFloat(q.dp || 0),
+                  source: 'Finnhub',
+                  updatedAt: now,
+                  status: 'live'
+                };
+                return;
+              }
+            } catch (err) {
+              console.warn('Errore Finnhub per', asset.ticker, err);
+            }
+          }
+          applyFallbackPrice(asset, now, state.finnhubKey ? 'Fallback' : 'Manuale');
+        }));
+
+        document.getElementById('last-refresh-label').textContent =
+          `Aggiornato alle ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        document.getElementById('status-dot').className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400';
+
+        if (manual) showToast('Prezzi aggiornati con successo', 'success');
+      } finally {
+        state.isRefreshing = false;
+        state.refreshCountdown = 60;
+        icon.classList.remove('animate-spin-slow');
+        renderDashboard();
+      }
+    }
+
+    function applyFallbackPrice(asset, now, reason) {
+      const manual = parseFloat(asset.manualPrice) || 0;
+      const existing = state.prices[asset.id];
+      if (existing && existing.status === 'live') return; // conserva ultimo prezzo live se disponibile
+      if (manual > 0) {
+        const isEur = state.currency === 'EUR';
+        state.prices[asset.id] = {
+          priceEur: isEur ? manual : manual * state.fxEurPerUsd,
+          priceUsd: isEur ? manual / state.fxEurPerUsd : manual,
+          change24h: 0,
+          source: reason,
+          updatedAt: now,
+          status: 'manual'
+        };
+      } else {
+        state.prices[asset.id] = {
+          priceEur: 0,
+          priceUsd: 0,
+          change24h: 0,
+          source: reason,
+          updatedAt: now,
+          status: 'error'
+        };
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDER DASHBOARD, TABELLA E GRAFICO CHART.JS
+    // =========================================================================
+    function renderDashboard() {
+      const isEur = state.currency === 'EUR';
+      let totalValue = 0;
+      let totalCost = 0;
+      let totalDailyPnl = 0;
+
+      const catTotals = { crypto: 0, meme: 0, stock: 0 };
+
+      for (const asset of state.assets) {
+        const p = state.prices[asset.id];
+        const unitPrice = p ? (isEur ? p.priceEur : p.priceUsd) : (parseFloat(asset.manualPrice) || 0);
+        const qty = parseFloat(asset.quantity) || 0;
+        const avg = parseFloat(asset.avgPrice) || 0;
+        const value = unitPrice * qty;
+        const cost = avg * qty;
+        const changePct = p?.change24h || 0;
+
+        totalValue += value;
+        if (avg > 0) totalCost += cost;
+        // Stima P&L giornaliero: valore attuale - valore 24h fa
+        if (changePct !== 0 && value > 0) {
+          const prevValue = value / (1 + changePct / 100);
+          totalDailyPnl += (value - prevValue);
+        }
+
+        if (catTotals[asset.category] !== undefined) {
+          catTotals[asset.category] += value;
+        }
+      }
+
+      const totalPnl = totalCost > 0 ? totalValue - totalCost : 0;
+      const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+      const prevTotalValue = totalValue - totalDailyPnl;
+      const dailyPct = prevTotalValue > 0 ? (totalDailyPnl / prevTotalValue) * 100 : 0;
+
+      // Aggiorna KPI
+      document.getElementById('kpi-total-value').textContent = formatMoney(totalValue);
+      document.getElementById('kpi-asset-count').textContent = String(state.assets.length);
+      document.getElementById('kpi-fx-rate').textContent = `1 USD = ${state.fxEurPerUsd.toFixed(4)} EUR`;
+      document.getElementById('kpi-total-cost').textContent = formatMoney(totalCost);
+
+      const pnlEl = document.getElementById('kpi-total-pnl');
+      pnlEl.textContent = (totalPnl > 0 ? '+' : '') + formatMoney(totalPnl);
+      pnlEl.className = `text-2xl font-bold font-num ${totalPnl > 0 ? 'text-emerald-400' : totalPnl < 0 ? 'text-red-400' : 'text-white'}`;
+      document.getElementById('kpi-total-pnl-pct').textContent = `${formatPct(totalPnlPct)} rispetto al carico`;
+
+      const dailyEl = document.getElementById('kpi-daily-pnl');
+      dailyEl.textContent = (totalDailyPnl > 0 ? '+' : '') + formatMoney(totalDailyPnl);
+      dailyEl.className = `text-2xl font-bold font-num ${totalDailyPnl > 0 ? 'text-emerald-400' : totalDailyPnl < 0 ? 'text-red-400' : 'text-white'}`;
+      document.getElementById('kpi-daily-pnl-pct').textContent = `${formatPct(dailyPct)} ultime 24 ore`;
+
+      const dailyBadge = document.getElementById('kpi-daily-badge');
+      dailyBadge.textContent = `24h: ${totalDailyPnl > 0 ? '+' : ''}${formatMoney(totalDailyPnl)} (${formatPct(dailyPct)})`;
+      dailyBadge.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold font-num ${
+        totalDailyPnl > 0
+          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+          : totalDailyPnl < 0
+            ? 'bg-red-500/15 text-red-300 border border-red-500/25'
+            : 'bg-slate-800 text-slate-300'
+      }`;
+
+      renderAllocationChart(catTotals, totalValue);
+      renderTable();
+    }
+
+    function renderAllocationChart(catTotals, totalValue) {
+      const emptyEl = document.getElementById('chart-empty-state');
+      const legendEl = document.getElementById('allocation-legend');
+      const data = [catTotals.crypto, catTotals.meme, catTotals.stock];
+      const hasData = totalValue > 0;
+
+      emptyEl.classList.toggle('hidden', hasData);
+
+      const pct = (val) => totalValue > 0 ? ((val / totalValue) * 100).toFixed(1) : '0.0';
+      legendEl.innerHTML = `
+        <div class="rounded-xl bg-bgBase border border-borderSubtle p-2">
+          <div class="text-[10px] text-emerald-400 font-medium">Crypto</div>
+          <div class="text-xs font-bold text-white font-num mt-0.5">${pct(catTotals.crypto)}%</div>
+        </div>
+        <div class="rounded-xl bg-bgBase border border-borderSubtle p-2">
+          <div class="text-[10px] text-purple-400 font-medium">Meme</div>
+          <div class="text-xs font-bold text-white font-num mt-0.5">${pct(catTotals.meme)}%</div>
+        </div>
+        <div class="rounded-xl bg-bgBase border border-borderSubtle p-2">
+          <div class="text-[10px] text-sky-400 font-medium">Azioni</div>
+          <div class="text-xs font-bold text-white font-num mt-0.5">${pct(catTotals.stock)}%</div>
+        </div>
+      `;
+
+      const ctx = document.getElementById('allocationChart').getContext('2d');
+      if (state.chart) {
+        state.chart.data.datasets[0].data = hasData ? data : [1];
+        state.chart.data.datasets[0].backgroundColor = hasData
+          ? ['#10b981', '#a855f7', '#0ea5e9']
+          : ['#1e293b'];
+        state.chart.update();
+        return;
+      }
+
+      state.chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Crypto', 'Meme Coin', 'Azioni/ETF'],
+          datasets: [{
+            data: hasData ? data : [1],
+            backgroundColor: hasData ? ['#10b981', '#a855f7', '#0ea5e9'] : ['#1e293b'],
+            borderColor: '#131922',
+            borderWidth: 3,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: hasData,
+              callbacks: {
+                label: (ctx) => ` ${ctx.label}: ${formatMoney(ctx.raw)} (${pct(ctx.raw)}%)`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('assets-tbody');
+      const emptyState = document.getElementById('table-empty-state');
+      const isEur = state.currency === 'EUR';
+
+      const filtered = state.assets.filter(a => state.filter === 'ALL' || a.category === state.filter);
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      const catMeta = {
+        crypto: { label: 'Crypto', icon: 'coins', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' },
+        meme: { label: 'Meme', icon: 'rocket', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/25' },
+        stock: { label: 'Azioni', icon: 'candlestick-chart', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/25' }
+      };
+
+      tbody.innerHTML = filtered.map(asset => {
+        const meta = catMeta[asset.category] || catMeta.crypto;
+        const p = state.prices[asset.id];
+        const unitPrice = p ? (isEur ? p.priceEur : p.priceUsd) : (parseFloat(asset.manualPrice) || 0);
+        const qty = parseFloat(asset.quantity) || 0;
+        const avg = parseFloat(asset.avgPrice) || 0;
+        const posValue = unitPrice * qty;
+        const costBasis = avg * qty;
+        const hasPnl = avg > 0 && unitPrice > 0;
+        const pnlVal = hasPnl ? posValue - costBasis : 0;
+        const pnlPct = hasPnl ? (pnlVal / costBasis) * 100 : 0;
+        const change24h = p?.change24h || 0;
+
+        const statusBadge = p?.status === 'live'
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${p.source}</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/20">${p?.source || 'In attesa'}</span>`;
+
+        return `
+          <tr class="hover:bg-bgHover/60 transition-colors">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl border ${meta.badge} flex items-center justify-center shrink-0">
+                  <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-white font-mono">${escapeHtml(asset.ticker.toUpperCase())}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-bgBase border border-borderSubtle text-slate-400">${meta.label}</span>
+                  </div>
+                  <div class="text-xs text-slate-400 truncate max-w-[160px]">${escapeHtml(asset.name)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right font-num text-slate-200">${formatQty(qty)}</td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="font-num text-slate-200">${unitPrice > 0 ? formatMoney(unitPrice) : '—'}</div>
+              <div class="text-[11px] font-num ${change24h > 0 ? 'text-emerald-400' : change24h < 0 ? 'text-red-400' : 'text-slate-500'}">
+                24h: ${formatPct(change24h)}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right font-num font-semibold text-white">${formatMoney(posValue)}</td>
+            <td class="py-3.5 px-4 text-right">
+              ${hasPnl ? `
+                <div class="font-num font-medium ${pnlVal > 0 ? 'text-emerald-400' : pnlVal < 0 ? 'text-red-400' : 'text-slate-300'}">
+                  ${pnlVal > 0 ? '+' : ''}${formatMoney(pnlVal)}
+                </div>
+                <div class="text-[11px] font-num ${pnlPct > 0 ? 'text-emerald-400/80' : pnlPct < 0 ? 'text-red-400/80' : 'text-slate-500'}">
+                  ${formatPct(pnlPct)}
+                </div>
+              ` : `<span class="text-xs text-slate-500">N/D</span>`}
+            </td>
+            <td class="py-3.5 px-4 text-center">${statusBadge}</td>
+            <td class="py-3.5 px-5 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-edit-id="${escapeHtml(asset.id)}" title="Modifica asset"
+                  class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-bgBase transition-colors">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-delete-id="${escapeHtml(asset.id)}" title="Elimina asset"
+                  class="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 6. OPERAZIONI CRUD (Firestore se configurato, altrimenti In-Memory Demo)
+    // =========================================================================
+    function getUserAssetsCollection() {
+      if (!db || !currentUser) return null;
+      return collection(db, 'users', currentUser.uid, 'assets');
+    }
+
+    async function saveAsset(payload, editingId) {
+      if (isFirebaseConfigured && currentUser && db) {
+        try {
+          const colRef = getUserAssetsCollection();
+          if (editingId) {
+            await updateDoc(doc(colRef, editingId), payload);
+            showToast('Asset aggiornato nel cloud', 'success');
+          } else {
+            await addDoc(colRef, { ...payload, createdAt: Date.now() });
+            showToast('Asset aggiunto al portafoglio', 'success');
+          }
+        } catch (err) {
+          console.error('Errore Firestore save:', err);
+          showToast('Errore salvataggio cloud: ' + err.message, 'error');
+        }
+      } else {
+        // Fallback in-memory
+        if (editingId) {
+          const idx = state.assets.findIndex(a => a.id === editingId);
+          if (idx >= 0) state.assets[idx] = { ...state.assets[idx], ...payload };
+          showToast('Asset aggiornato (modalità demo)', 'success');
+        } else {
+          state.assets.push({ id: 'local-' + Date.now(), ...payload });
+          showToast('Asset aggiunto (modalità demo)', 'success');
+        }
+        renderDashboard();
+      }
+      refreshAllPrices(false);
+    }
+
+    async function deleteAsset(assetId) {
+      if (isFirebaseConfigured && currentUser && db) {
+        try {
+          const colRef = getUserAssetsCollection();
+          await deleteDoc(doc(colRef, assetId));
+          showToast('Asset rimosso dal cloud', 'info');
+        } catch (err) {
+          console.error('Errore Firestore delete:', err);
+          showToast('Errore eliminazione: ' + err.message, 'error');
+        }
+      } else {
+        state.assets = state.assets.filter(a => a.id !== assetId);
+        showToast('Asset rimosso (modalità demo)', 'info');
+        renderDashboard();
+      }
+    }
+
+    function attachFirestoreListener(user) {
+      if (unsubscribeAssets) {
+        unsubscribeAssets();
+        unsubscribeAssets = null;
+      }
+      if (!user || !db) return;
+
+      const colRef = getUserAssetsCollection();
+      unsubscribeAssets = onSnapshot(
+        colRef,
+        (snapshot) => {
+          state.assets = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          refreshAllPrices(false);
+        },
+        (err) => {
+          console.error('Errore onSnapshot:', err);
+          showToast('Errore sincronizzazione portafoglio', 'error');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 7. GESTIONE AUTENTICAZIONE
+    // =========================================================================
+    function updateAuthUI(user) {
+      const btnLabel = document.getElementById('auth-btn-label');
+      const emailPill = document.getElementById('user-email-pill');
+      const formView = document.getElementById('auth-form-view');
+      const profileView = document.getElementById('auth-profile-view');
+      const banner = document.getElementById('mode-banner');
+
+      if (user) {
+        const displayName = user.isAnonymous ? 'Ospite (Cloud)' : user.email;
+        btnLabel.textContent = user.isAnonymous ? 'Ospite' : 'Profilo';
+        emailPill.textContent = displayName;
+        formView.classList.add('hidden');
+        profileView.classList.remove('hidden');
+        document.getElementById('profile-email').textContent = displayName;
+        document.getElementById('profile-uid').textContent = `UID: ${user.uid}`;
+        banner.classList.toggle('hidden', !user.isAnonymous);
+      } else {
+        btnLabel.textContent = 'Accedi';
+        emailPill.textContent = isFirebaseConfigured ? 'Non autenticato' : 'Modalità Demo';
+        formView.classList.remove('hidden');
+        profileView.classList.add('hidden');
+        banner.classList.remove('hidden');
+      }
+    }
+
+    async function initAuth() {
+      if (!isFirebaseConfigured) {
+        state.assets = [...DEMO_ASSETS];
+        updateAuthUI(null);
+        await refreshAllPrices(false);
+        return;
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        updateAuthUI(user);
+        if (user) {
+          attachFirestoreListener(user);
+        } else {
+          if (unsubscribeAssets) unsubscribeAssets();
+          state.assets = [];
+          renderDashboard();
+        }
+      });
+
+      // Prova login automatico con token ambiente o anonimo
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.warn('Auto-login non riuscito:', err);
+      }
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS
+    // =========================================================================
+    function bindEvents() {
+      // Chiudi modal con [data-close-modal]
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      // Toggle valuta EUR / USD
+      document.getElementById('btn-currency-eur').addEventListener('click', () => {
+        state.currency = 'EUR';
+        document.getElementById('btn-currency-eur').className = 'px-2.5 py-1.5 rounded-lg transition-colors bg-emerald-500/20 text-emerald-300';
+        document.getElementById('btn-currency-usd').className = 'px-2.5 py-1.5 rounded-lg transition-colors text-slate-400 hover:text-white';
+        document.querySelectorAll('.currency-symbol-label').forEach(el => el.textContent = '€');
+        renderDashboard();
+      });
+
+      document.getElementById('btn-currency-usd').addEventListener('click', () => {
+        state.currency = 'USD';
+        document.getElementById('btn-currency-usd').className = 'px-2.5 py-1.5 rounded-lg transition-colors bg-emerald-500/20 text-emerald-300';
+        document.getElementById('btn-currency-eur').className = 'px-2.5 py-1.5 rounded-lg transition-colors text-slate-400 hover:text-white';
+        document.querySelectorAll('.currency-symbol-label').forEach(el => el.textContent = '$');
+        renderDashboard();
+      });
+
+      // Refresh manuale
+      document.getElementById('btn-refresh').addEventListener('click', () => refreshAllPrices(true));
+
+      // Filtri categoria
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            b.className = 'filter-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition-colors';
+          });
+          btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-medium transition-colors';
+          renderTable();
+        });
+      });
+
+      // Apri modal aggiungi asset
+      const openAdd = () => {
+        document.getElementById('asset-form').reset();
+        document.getElementById('asset-id').value = '';
+        document.getElementById('asset-modal-title').textContent = 'Aggiungi Nuovo Asset';
+        document.getElementById('contract-group').classList.add('hidden');
+        openModal('asset-modal');
+      };
+      document.getElementById('btn-open-add-modal').addEventListener('click', openAdd);
+      document.getElementById('btn-empty-add').addEventListener('click', openAdd);
+
+      // Mostra/nascondi campo Contract Address per Meme Coin
+      document.querySelectorAll('input[name="category"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          const isMeme = document.querySelector('input[name="category"]:checked').value === 'meme';
+          document.getElementById('contract-group').classList.toggle('hidden', !isMeme);
+        });
+      });
+
+      // Submit form asset
+      document.getElementById('asset-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editingId = document.getElementById('asset-id').value || null;
+        const payload = {
+          category: document.querySelector('input[name="category"]:checked').value,
+          name: document.getElementById('asset-name').value.trim(),
+          ticker: document.getElementById('asset-ticker').value.trim().toUpperCase(),
+          contractAddress: document.getElementById('asset-contract').value.trim(),
+          quantity: parseFloat(document.getElementById('asset-qty').value) || 0,
+          avgPrice: parseFloat(document.getElementById('asset-avg-price').value) || 0,
+          manualPrice: parseFloat(document.getElementById('asset-manual-price').value) || 0
+        };
+        closeModal('asset-modal');
+        await saveAsset(payload, editingId);
+      });
+
+      // Click delegato su modifica / elimina nella tabella
+      document.getElementById('assets-tbody').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) {
+          const asset = state.assets.find(a => a.id === editBtn.dataset.editId);
+          if (!asset) return;
+          document.getElementById('asset-id').value = asset.id;
+          document.getElementById('asset-modal-title').textContent = `Modifica ${asset.ticker}`;
+          document.querySelector(`input[name="category"][value="${asset.category}"]`).checked = true;
+          document.getElementById('contract-group').classList.toggle('hidden', asset.category !== 'meme');
+          document.getElementById('asset-name').value = asset.name || '';
+          document.getElementById('asset-ticker').value = asset.ticker || '';
+          document.getElementById('asset-contract').value = asset.contractAddress || '';
+          document.getElementById('asset-qty').value = asset.quantity ?? '';
+          document.getElementById('asset-avg-price').value = asset.avgPrice || '';
+          document.getElementById('asset-manual-price').value = asset.manualPrice || '';
+          openModal('asset-modal');
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-id]');
+        if (delBtn) {
+          const asset = state.assets.find(a => a.id === delBtn.dataset.deleteId);
+          if (!asset) return;
+          state.pendingDeleteId = asset.id;
+          document.getElementById('delete-modal-text').textContent = `Vuoi eliminare ${asset.name} (${asset.ticker}) dal portafoglio?`;
+          openModal('delete-modal');
+        }
+      });
+
+      document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+        if (!state.pendingDeleteId) return;
+        const id = state.pendingDeleteId;
+        state.pendingDeleteId = null;
+        closeModal('delete-modal');
+        await deleteAsset(id);
+      });
+
+      // Modal Impostazioni
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('input-finnhub-key').value = state.finnhubKey;
+        openModal('settings-modal');
+      });
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        state.finnhubKey = document.getElementById('input-finnhub-key').value.trim();
+        closeModal('settings-modal');
+        showToast('Impostazioni salvate', 'success');
+        refreshAllPrices(false);
+      });
+
+      // Modal Auth
+      document.getElementById('btn-open-auth').addEventListener('click', () => openModal('auth-modal'));
+      document.getElementById('btn-banner-auth').addEventListener('click', () => openModal('auth-modal'));
+
+      document.getElementById('tab-login').addEventListener('click', () => {
+        state.authMode = 'login';
+        document.getElementById('tab-login').className = 'flex-1 py-2 rounded-lg bg-bgHover text-white transition-colors';
+        document.getElementById('tab-register').className = 'flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition-colors';
+        document.getElementById('auth-submit-btn').textContent = 'Accedi';
+      });
+      document.getElementById('tab-register').addEventListener('click', () => {
+        state.authMode = 'register';
+        document.getElementById('tab-register').className = 'flex-1 py-2 rounded-lg bg-bgHover text-white transition-colors';
+        document.getElementById('tab-login').className = 'flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition-colors';
+        document.getElementById('auth-submit-btn').textContent = 'Crea Account';
+      });
+
+      document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('auth-error');
+        errEl.classList.add('hidden');
+        if (!isFirebaseConfigured) {
+          errEl.textContent = 'Per il login con email su GitHub Pages aggiungi la tua configurazione Firebase nel codice sorgente.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-password').value;
+        try {
+          if (state.authMode === 'login') {
+            await signInWithEmailAndPassword(auth, email, pass);
+            showToast('Accesso effettuato!', 'success');
+          } else {
+            await createUserWithEmailAndPassword(auth, email, pass);
+            showToast('Account creato con successo!', 'success');
+          }
+          closeModal('auth-modal');
+        } catch (err) {
+          errEl.textContent = err.message || 'Errore di autenticazione';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-guest-login').addEventListener('click', async () => {
+        if (isFirebaseConfigured && auth) {
+          await signInAnonymously(auth);
+        } else if (state.assets.length === 0) {
+          state.assets = [...DEMO_ASSETS];
+          await refreshAllPrices(false);
+        }
+        closeModal('auth-modal');
+        showToast('Modalità ospite attiva', 'info');
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', async () => {
+        if (auth) await signOut(auth);
+        closeModal('auth-modal');
+        showToast('Disconnesso', 'info');
+      });
+
+      // Countdown & Auto-refresh ogni 60 secondi
+      setInterval(() => {
+        if (state.isRefreshing) return;
+        state.refreshCountdown -= 1;
+        if (state.refreshCountdown <= 0) {
+          refreshAllPrices(false);
+        } else {
+          document.getElementById('countdown-label').textContent = `Auto-refresh ${state.refreshCountdown}s`;
+        }
+      }, 1000);
+    }
+
+    // Avvio applicazione
+    lucide.createIcons();
+    bindEvents();
+    initAuth();
+  </script>
+</body>
+</html>
